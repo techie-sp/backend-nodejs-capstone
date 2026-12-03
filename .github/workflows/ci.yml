@@ -21,11 +21,10 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Lint
-        run: npm run lint
+      - name: Install and Run Linter
+        run: |
+          npm install
+          npm run lint
 
       - name: Run tests
         run: npm test
