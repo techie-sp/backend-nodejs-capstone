@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondChance</title>
+<style>
+  :root { --bg:#f6f4ee; --ink:#1f2a24; --green:#2f6f4f; --card:#fff; --line:#e2ded2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Georgia, 'Times New Roman', serif; background:var(--bg); color:var(--ink); }
+  nav { display:flex; justify-content:space-between; align-items:center; padding:16px 6vw; border-bottom:1px solid var(--line); }
+  nav b { font-size:22px; color:var(--green); }
+  nav a { margin-left:20px; color:var(--ink); text-decoration:none; font-family:system-ui,sans-serif; font-size:15px; }
+  .hero { text-align:center; padding:90px 6vw 70px; }
+  .hero h1 { font-size:clamp(40px,7vw,72px); margin:0 0 12px; }
+  .hero p { font-size:20px; max-width:560px; margin:0 auto 30px; color:#4a574f; }
+  .btn { background:var(--green); color:#fff; border:0; padding:14px 30px; font-size:17px; border-radius:8px; cursor:pointer; font-family:system-ui,sans-serif; text-decoration:none; display:inline-block; }
+  .btn.small { padding:9px 16px; font-size:14px; }
+  section { padding:40px 6vw; font-family:system-ui,sans-serif; }
+  h2 { font-family:Georgia,serif; font-size:30px; }
+  form.search { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+  input, select { padding:10px 12px; border:1px solid var(--line); border-radius:6px; font-size:15px; background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; cursor:pointer; }
+  .card .emoji { font-size:40px; }
+  .card h3 { margin:8px 0 4px; font-family:Georgia,serif; }
+  .tag { display:inline-block; font-size:12px; background:#e6efe9; color:var(--green); padding:3px 9px; border-radius:20px; margin-right:6px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; max-width:420px; }
+  .panel form { display:flex; flex-direction:column; gap:10px; }
+  .cols { display:flex; gap:24px; flex-wrap:wrap; }
+  #detail { margin-top:20px; }
+  #msg { color:var(--green); margin-top:10px; min-height:20px; }
+</style>
+</head>
+<body>
+<nav>
+  <b>SecondChance</b>
+  <div><a href="#items">Items</a><a href="#account">Account</a></div>
+</nav>
+
+<div class="hero">
+  <h1>SecondChance</h1>
+  <p>Give your unused household items a new home, or find something great for free.</p>
+  <a class="btn" href="#items" id="get-started">Get Started</a>
+</div>
+
+<section id="items">
+  <h2>Free items near you</h2>
+  <form class="search" id="searchForm">
+    <input name="name" placeholder="Search by name">
+    <select name="category">
+      <option value="">All categories</option>
+      <option>Living</option><option>Bedroom</option><option>Kitchen</option><option>Office</option><option>Bathroom</option>
+    </select>
+    <select name="condition">
+      <option value="">Any condition</option>
+      <option>New</option><option>Like New</option><option>Older</option>
+    </select>
+    <button class="btn small" type="submit">Search</button>
+  </form>
+  <div class="grid" id="grid"></div>
+  <div id="detail"></div>
+</section>
+
+<section id="account">
+  <h2>Account</h2>
+  <div class="cols">
+    <div class="panel">
+      <h3>Register</h3>
+      <form id="registerForm">
+        <input name="firstName" placeholder="First name" required>
+        <input name="lastName" placeholder="Last name" required>
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button class="btn small">Register</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>Log in</h3>
+      <form id="loginForm">
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button class="btn small">Log in</button>
+      </form>
+    </div>
+  </div>
+  <div id="msg"></div>
+</section>
+
+<script>
+const emoji = { Living:'🛋️', Bedroom:'🛏️', Kitchen:'🍳', Office:'💼', Bathroom:'🚿' };
+const grid = document.getElementById('grid');
+const detail = document.getElementById('detail');
+const msg = document.getElementById('msg');
+
+function render(items) {
+  grid.innerHTML = items.length ? '' : '<p>No items found.</p>';
+  items.forEach(i => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = `<div class="emoji">${emoji[i.category] || '📦'}</div><h3>${i.name}</h3>
+      <span class="tag">${i.category}</span><span class="tag">${i.condition}</span>`;
+    d.onclick = () => showDetail(i.id);
+    grid.appendChild(d);
+  });
+}
+async function load(qs = '') {
+  const url = qs ? '/api/secondchance/search?' + qs : '/api/secondchance/items';
+  try { render(await (await fetch(url)).json()); }
+  catch (e) { grid.innerHTML = '<p>Could not load items.</p>'; }
+}
+async function showDetail(id) {
+  const i = await (await fetch('/api/secondchance/items/' + id)).json();
+  detail.innerHTML = `<div class="panel"><h3>${i.name}</h3><p>${i.description}</p>
+    <span class="tag">${i.category}</span><span class="tag">${i.condition}</span>
+    <span class="tag">${i.age_years} yrs old</span></div>`;
+  detail.scrollIntoView({ behavior:'smooth' });
+}
+document.getElementById('searchForm').onsubmit = e => {
+  e.preventDefault();
+  const p = new URLSearchParams(new FormData(e.target));
+  [...p.keys()].forEach(k => !p.get(k) && p.delete(k));
+  load(p.toString());
+};
+async function post(path, form) {
+  const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+  const j = await r.json();
+  msg.textContent = r.ok ? 'Success! Welcome to SecondChance.' : (j.error || 'Something went wrong');
+  if (r.ok) localStorage.setItem('token', j.authtoken);
+}
+document.getElementById('registerForm').onsubmit = e => { e.preventDefault(); post('/api/auth/register', e.target); };
+document.getElementById('loginForm').onsubmit = e => { e.preventDefault(); post('/api/auth/login', e.target); };
+load();
+</script>
+</body>
+</html>
