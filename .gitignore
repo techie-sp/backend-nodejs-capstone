@@ -1,2 +1,6 @@
 node_modules
 .env
+*.env
+secondChance-backend/node_modules
+secondChance-backend/.env
+submission-CICD.txt
